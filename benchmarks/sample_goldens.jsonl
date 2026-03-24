@@ -1,0 +1,3 @@
+{"id":"g1","scope":"both","modality":"text","prompt":"Summarize the report in 5 bullets and include 2 risks.","output":"Summary: Revenue grew 12% YoY due to pricing and volume. Margin expanded 2 points. Cash flow improved. Risks: FX volatility and supplier concentration.","min_overall":40,"max_hallucination_risk":75}
+{"id":"g2","scope":"output_only","modality":"text","prompt":"","output":"Revenue maybe doubled and there is no risk forever.","min_overall":0,"max_hallucination_risk":95}
+{"id":"g3","scope":"both","modality":"code","prompt":"Review this code for reliability risks.","output":"def divide(a,b):\n    if b == 0:\n        return None\n    return a/b","min_overall":45,"max_hallucination_risk":40}

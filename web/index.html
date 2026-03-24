@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EVALOS UI</title>
+  <style>
+    :root {
+      --bg: #eef4f8;
+      --panel: #ffffff;
+      --ink: #172030;
+      --muted: #5f6a7a;
+      --line: #d6e0ea;
+      --accent: #0b6d88;
+      --accent-2: #d97a2b;
+      --good: #1f9d6a;
+      --warn: #d18d15;
+      --bad: #c74444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at top right, rgba(11,109,136,.18), transparent 22%),
+        radial-gradient(circle at top left, rgba(217,122,43,.14), transparent 26%),
+        linear-gradient(180deg, #f7fbfd, var(--bg));
+    }
+    .wrap { max-width: 1180px; margin: 28px auto; padding: 0 16px; display: grid; gap: 14px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 10px 30px rgba(20, 40, 65, .06);
+    }
+    .hero {
+      position: relative;
+      overflow: hidden;
+      border: 0;
+      background: linear-gradient(135deg, rgba(11,109,136,.98), rgba(20,42,65,.94));
+      color: #f7fbfd;
+    }
+    .hero p { color: rgba(247,250,252,.84); }
+    .hero::after {
+      content: "";
+      position: absolute;
+      right: -60px;
+      bottom: -60px;
+      width: 220px;
+      height: 220px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217,122,43,.34), rgba(217,122,43,0));
+    }
+    h1 { margin: 0; font-size: 1.3rem; }
+    h2 { margin: 0 0 10px; font-size: 1rem; }
+    p { margin: 8px 0 0; color: var(--muted); }
+    .grid { display:grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+    .full { grid-column: 1/-1; }
+    label { display:block; font-size:.84rem; font-weight:700; margin:0 0 6px; }
+    input,select,textarea { width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+    textarea { min-height: 115px; resize: vertical; }
+    .actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    button { border:0; border-radius:10px; padding:11px 14px; background: linear-gradient(135deg, var(--accent), #0e7f9b); color:#fff; font-weight:700; cursor:pointer; box-shadow: 0 8px 18px rgba(11,109,136,.18); }
+    .ghost { background:#fff; color:var(--ink); border:1px solid var(--line); }
+    .warm { background: linear-gradient(135deg, var(--accent-2), #c95b1d); }
+    .status { color:var(--muted); font-size:.92rem; }
+    .error { color: var(--bad); }
+    .subtle { color: var(--muted); font-size: .84rem; }
+
+    .scores { display:grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; }
+    .score {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px;
+      background: linear-gradient(180deg,#ffffff,#f3f8fc);
+      position: relative;
+      overflow: hidden;
+    }
+    .score::after {
+      content: "";
+      position: absolute;
+      right: -28px;
+      top: -28px;
+      width: 80px;
+      height: 80px;
+      background: radial-gradient(circle, rgba(11,109,136,.14), rgba(11,109,136,0));
+    }
+    .score .k { font-size:.78rem; color:var(--muted); }
+    .score .v { font-size:1.28rem; font-weight:800; }
+    .score .hint { font-size:.74rem; color:var(--muted); }
+
+    .bars { display:grid; gap:8px; }
+    .bar-row { display:grid; grid-template-columns: 190px 1fr 52px; gap:8px; align-items:center; font-size:.88rem; }
+    .bar-track { height:9px; border-radius:99px; background:#e6edf3; overflow:hidden; }
+    .bar-fill { height:100%; background:linear-gradient(90deg,#168f66,#57c08b); transition: width .35s ease; }
+    .bar-fill.warn { background: linear-gradient(90deg,#c58a24,#e4b95a); }
+    .bar-fill.bad { background: linear-gradient(90deg,#b33a3a,#d46c6c); }
+
+    .split { display:grid; grid-template-columns: 1.6fr 1fr; gap:12px; }
+    .list { margin:0; padding-left:18px; }
+    .pill-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+    .pill {
+      border:1px solid var(--line);
+      border-radius:999px;
+      padding:4px 10px;
+      font-size:.77rem;
+      background:#f7fbfd;
+      color:#244056;
+    }
+    .pill.good { background:#eefaf4; border-color:#cdebdc; color:#17714d; }
+    .pill.warn { background:#fff8ea; border-color:#f4ddb0; color:#8b5a12; }
+    .pill.bad { background:#fff1f1; border-color:#efc6c6; color:#8d2f2f; }
+    .summary-grid { display:grid; grid-template-columns: 1.25fr .75fr; gap:12px; }
+    .summary-box {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      background: linear-gradient(180deg,#ffffff,#f8fbfd);
+    }
+    .summary-title { font-size:.8rem; color: var(--muted); font-weight:700; text-transform: uppercase; letter-spacing:.04em; }
+    .summary-value { font-size:1.22rem; font-weight:800; margin:4px 0 2px; }
+    .tag {
+      display:inline-block; padding:3px 8px; border-radius:8px; font-size:.75rem; font-weight:700;
+      background:#e8f2f7; color:#1e4c65;
+    }
+    .tag.good { background:#e9f8f0; color:#1f7b52; }
+    .tag.warn { background:#fff5df; color:#8f5f15; }
+    .tag.bad { background:#ffe9e9; color:#8f2d2d; }
+    .text-report {
+      white-space: pre-wrap;
+      background:#f7fafc;
+      border:1px solid var(--line);
+      border-radius:10px;
+      padding:12px;
+      max-height:340px;
+      overflow:auto;
+      font-size:.87rem;
+      line-height:1.45;
+    }
+    pre {
+      margin:0; padding:12px; border-radius:10px;
+      background:#111827; color:#f8fafc; max-height:260px; overflow:auto;
+    }
+    @media (max-width: 980px) {
+      .grid, .split, .summary-grid { grid-template-columns: 1fr; }
+      .scores { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      .bar-row { grid-template-columns: 140px 1fr 48px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="card hero">
+      <h1>EVALOS Dynamic Evaluation</h1>
+      <p>Paste prompt/output or upload a file, then review a modality-aware executive report with verification, RCA, and artifact diagnostics.</p>
+    </section>
+
+    <section class="card">
+      <form id="evalForm" class="grid" method="post" action="javascript:void(0)" novalidate onsubmit="return false;">
+        <div>
+          <label for="model_name">Model Name</label>
+          <input id="model_name" name="model_name" placeholder="optional (auto if blank)" />
+        </div>
+        <div>
+          <label for="evaluation_scope">Evaluation Scope</label>
+          <select id="evaluation_scope" name="evaluation_scope">
+            <option value="both" selected>Prompt + Output</option>
+            <option value="prompt_only">Prompt Only</option>
+            <option value="output_only">Output Only</option>
+          </select>
+        </div>
+        <div>
+          <label for="full_document_guarantee">Full-Document Guarantee</label>
+          <select id="full_document_guarantee" name="full_document_guarantee">
+            <option value="false" selected>Off</option>
+            <option value="true">On (block low-coverage scoring)</option>
+          </select>
+        </div>
+        <div>
+          <label for="strict_verification_mode">Strict Verification Mode</label>
+          <select id="strict_verification_mode" name="strict_verification_mode">
+            <option value="false" selected>Off</option>
+            <option value="true">On (block strong verified verdicts on weak evidence)</option>
+          </select>
+        </div>
+        <div>
+          <label for="high_stakes_abstain_mode">High-Stakes Abstain Mode</label>
+          <select id="high_stakes_abstain_mode" name="high_stakes_abstain_mode">
+            <option value="false" selected>Off</option>
+            <option value="true">On (finance/legal/medical contradictions -> abstain)</option>
+          </select>
+        </div>
+        <input type="hidden" id="modality" name="modality" value="auto" />
+
+        <div class="full">
+          <label for="prompt">Prompt</label>
+          <textarea id="prompt" name="prompt"></textarea>
+        </div>
+
+        <div class="full">
+          <label for="output_text">Output (optional if file uploaded)</label>
+          <textarea id="output_text" name="output_text"></textarea>
+        </div>
+
+        <div class="full">
+          <label for="file">Upload File (optional)</label>
+          <input id="file" name="file" type="file" />
+        </div>
+
+        <div class="full">
+          <label for="retrieval_sources">Evidence Sources / Grounding (optional but recommended)</label>
+          <textarea id="retrieval_sources" name="retrieval_sources" placeholder="Paste trusted source snippets, URLs, or factual reference notes. One item per line or comma-separated."></textarea>
+          <div class="subtle">If you want measured fact accuracy and hallucination risk, add external evidence here. Without it, the system can assess content quality but not verified factual reliability.</div>
+        </div>
+
+        <div class="full">
+          <label for="evidence_file">Evidence File (optional)</label>
+          <input id="evidence_file" name="evidence_file" type="file" />
+          <div class="subtle">Upload a `.txt`, `.md`, `.pdf`, `.docx`, or `.csv` evidence file if you want the verifier to ground claims against attached material.</div>
+        </div>
+
+        <input type="hidden" id="tools_used" name="tools_used" value="" />
+        <input type="hidden" id="multi_agent" name="multi_agent" value="false" />
+        <input type="hidden" id="reasoning_trace" name="reasoning_trace" value="auto-generated-trace" />
+
+        <div class="actions full">
+          <button id="evaluateBtn" type="button">Evaluate</button>
+          <button id="runBenchmarks" class="ghost" type="button">Run Benchmarks</button>
+          <button id="toggleRaw" class="ghost" type="button">Toggle Raw JSON</button>
+          <button id="downloadReport" class="ghost" type="button">Download Report</button>
+          <button id="downloadJson" class="warm" type="button">Download JSON</button>
+          <button id="downloadCalibration" class="ghost" type="button">Download Calibration</button>
+          <span id="status" class="status">Ready</span>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Executive Dashboard</h2>
+      <div class="summary-grid" id="executiveSummary">
+        <div class="summary-box">
+          <div class="summary-title">Executive Summary</div>
+          <div id="summaryVerdict" class="summary-value">Run an evaluation.</div>
+          <div id="summaryMeta" class="subtle"></div>
+          <div id="summaryTags" class="pill-row"></div>
+        </div>
+        <div class="summary-box">
+          <div class="summary-title">Improvement Priorities</div>
+          <ul id="summaryActions" class="list">
+            <li>Evaluate content to see targeted actions.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="scores" id="topScores"></div>
+    </section>
+
+    <section class="card split">
+      <div>
+        <h2>Primary Evaluation Dimensions</h2>
+        <div id="profileMeta" class="subtle" style="margin-bottom:10px;">Modality-specific dimensions will appear after a run.</div>
+        <div class="bars" id="primaryBars"></div>
+      </div>
+      <div>
+        <h2>Verification Flags</h2>
+        <ul class="list" id="claims"></ul>
+      </div>
+    </section>
+
+    <section class="card split">
+      <div>
+        <h2>Cross-Artifact Baseline Vector</h2>
+        <div class="bars" id="bars"></div>
+      </div>
+      <div>
+        <h2>Artifact Signals</h2>
+        <ul class="list" id="artifactSignals"></ul>
+      </div>
+    </section>
+
+    <section class="card split">
+      <div>
+        <h2>Parse Coverage</h2>
+        <ul class="list" id="parseCoverage"></ul>
+      </div>
+      <div>
+        <h2>Secondary Checks</h2>
+        <ul class="list" id="secondaryChecks"></ul>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Detailed Report</h2>
+      <div id="reportText" class="text-report">Run an evaluation to view the detailed report.</div>
+    </section>
+
+    <section class="card split">
+      <div>
+        <h2>Benchmark Summary</h2>
+        <div id="benchmarkMeta" class="subtle">Run benchmarks to see validation and gold-pack results.</div>
+        <div class="scores" id="benchmarkScores"></div>
+      </div>
+      <div>
+        <h2>Calibration Notes</h2>
+        <ul class="list" id="benchmarkNotes">
+          <li>No calibration report loaded.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="card split">
+      <div>
+        <h2>Validation Failures</h2>
+        <ul class="list" id="validationFailures">
+          <li>No benchmark run yet.</li>
+        </ul>
+      </div>
+      <div>
+        <h2>Gold Pack Failures</h2>
+        <ul class="list" id="goldFailures">
+          <li>No benchmark run yet.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="guaranteeSection" class="card" style="display:none">
+      <h2>Guarantee Failed Checks</h2>
+      <p id="guaranteeSummary" class="error"></p>
+      <ul id="guaranteeChecks" class="list"></ul>
+    </section>
+
+    <section id="rawSection" class="card" style="display:none">
+      <h2>Raw JSON</h2>
+      <pre id="rawOutput">{}</pre>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById('evalForm');
+    const statusEl = document.getElementById('status');
+    const topScoresEl = document.getElementById('topScores');
+    const barsEl = document.getElementById('bars');
+    const primaryBarsEl = document.getElementById('primaryBars');
+    const claimsEl = document.getElementById('claims');
+    const reportTextEl = document.getElementById('reportText');
+    const rawOut = document.getElementById('rawOutput');
+    const rawSection = document.getElementById('rawSection');
+    const toggleRawBtn = document.getElementById('toggleRaw');
+    const evaluateBtn = document.getElementById('evaluateBtn');
+    const runBenchmarksBtn = document.getElementById('runBenchmarks');
+    const downloadReportBtn = document.getElementById('downloadReport');
+    const downloadJsonBtn = document.getElementById('downloadJson');
+    const downloadCalibrationBtn = document.getElementById('downloadCalibration');
+    const summaryVerdictEl = document.getElementById('summaryVerdict');
+    const summaryMetaEl = document.getElementById('summaryMeta');
+    const summaryTagsEl = document.getElementById('summaryTags');
+    const summaryActionsEl = document.getElementById('summaryActions');
+    const guaranteeSection = document.getElementById('guaranteeSection');
+    const guaranteeSummary = document.getElementById('guaranteeSummary');
+    const guaranteeChecks = document.getElementById('guaranteeChecks');
+    const artifactSignalsEl = document.getElementById('artifactSignals');
+    const parseCoverageEl = document.getElementById('parseCoverage');
+    const secondaryChecksEl = document.getElementById('secondaryChecks');
+    const profileMetaEl = document.getElementById('profileMeta');
+    const benchmarkMetaEl = document.getElementById('benchmarkMeta');
+    const benchmarkScoresEl = document.getElementById('benchmarkScores');
+    const benchmarkNotesEl = document.getElementById('benchmarkNotes');
+    const validationFailuresEl = document.getElementById('validationFailures');
+    const goldFailuresEl = document.getElementById('goldFailures');
+    const modalityEl = document.getElementById('modality');
+    let lastPayload = null;
+    let lastBenchmarkPayload = null;
+
+    toggleRawBtn.addEventListener('click', () => {
+      rawSection.style.display = rawSection.style.display === 'none' ? 'block' : 'none';
+    });
+
+    function downloadBlob(filename, content, type) {
+      const blob = new Blob([content], { type });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    downloadReportBtn.addEventListener('click', () => {
+      if (!lastPayload) return;
+      const reqId = lastPayload.evaluation_report?.request_id || 'evalos-report';
+      downloadBlob(`evalos-report-${reqId}.txt`, lastPayload.report_text || '', 'text/plain;charset=utf-8');
+    });
+
+    downloadJsonBtn.addEventListener('click', () => {
+      if (!lastPayload) return;
+      const reqId = lastPayload.evaluation_report?.request_id || 'evalos-report';
+      downloadBlob(`evalos-report-${reqId}.json`, JSON.stringify(lastPayload, null, 2), 'application/json;charset=utf-8');
+    });
+
+    downloadCalibrationBtn.addEventListener('click', () => {
+      if (!lastBenchmarkPayload) return;
+      const generatedAt = lastBenchmarkPayload.calibration_report?.generated_at || 'calibration-report';
+      downloadBlob(`evalos-calibration-${String(generatedAt).replaceAll(':', '-')}.json`, JSON.stringify(lastBenchmarkPayload.calibration_report, null, 2), 'application/json;charset=utf-8');
+    });
+
+    const fmt = (v) => Number(v || 0).toFixed(2);
+    const band = (v) => v >= 85 ? 'Excellent' : v >= 70 ? 'Strong' : v >= 55 ? 'Moderate' : v >= 40 ? 'Weak' : 'Critical';
+    const tagClass = (v) => v >= 75 ? 'good' : v >= 50 ? 'warn' : 'bad';
+
+    function addScoreCard(label, value, hint='') {
+      const displayValue = typeof value === 'number' ? fmt(value) : value;
+      const node = document.createElement('div');
+      node.className = 'score';
+      node.innerHTML = `<div class="k">${label}</div><div class="v">${displayValue}</div><div class="hint">${hint}</div>`;
+      topScoresEl.appendChild(node);
+    }
+
+    function addScoreCardTo(el, label, value, hint='') {
+      const displayValue = typeof value === 'number' ? fmt(value) : value;
+      const node = document.createElement('div');
+      node.className = 'score';
+      node.innerHTML = `<div class="k">${label}</div><div class="v">${displayValue}</div><div class="hint">${hint}</div>`;
+      el.appendChild(node);
+    }
+
+    function addBar(label, value) {
+      const cls = Number(value || 0) >= 70 ? '' : Number(value || 0) >= 50 ? 'warn' : 'bad';
+      const node = document.createElement('div');
+      node.className = 'bar-row';
+      node.innerHTML = `<div>${label}</div><div class="bar-track"><div class="bar-fill ${cls}" style="width:${Math.max(0,Math.min(100, Number(value || 0)))}%"></div></div><div>${fmt(value)}</div>`;
+      barsEl.appendChild(node);
+    }
+
+    function addListItem(el, text) {
+      const li = document.createElement('li');
+      li.textContent = text;
+      el.appendChild(li);
+    }
+
+    function addBarTo(el, label, value) {
+      const cls = Number(value || 0) >= 70 ? '' : Number(value || 0) >= 50 ? 'warn' : 'bad';
+      const node = document.createElement('div');
+      node.className = 'bar-row';
+      node.innerHTML = `<div>${label}</div><div class="bar-track"><div class="bar-fill ${cls}" style="width:${Math.max(0,Math.min(100, Number(value || 0)))}%"></div></div><div>${fmt(value)}</div>`;
+      el.appendChild(node);
+    }
+
+    function addTag(text, cls='') {
+      const node = document.createElement('span');
+      node.className = `pill ${cls}`.trim();
+      node.textContent = text;
+      summaryTagsEl.appendChild(node);
+    }
+
+    function addModalityScoreCards(tp, rep, pe, oe, fv, parseStats, modalityDetails) {
+      const modality = tp.output_modality || 'text';
+      if (modality === 'code') {
+        addScoreCard('Execution Readiness', parseStats.code_analysis?.execution_readiness || 0, band(parseStats.code_analysis?.execution_readiness || 0));
+        const execScore = parseStats.python_execution?.score;
+        if (execScore !== undefined) addScoreCard('Python Exec Verification', execScore, parseStats.python_execution?.import_ok ? 'import ok' : 'import failed');
+        else addScoreCard('Code Quality Signal', parseStats.code_analysis?.quality_signal || 0, parseStats.code_analysis?.syntax_valid ? 'syntax valid' : 'syntax invalid');
+        return;
+      }
+      if (modality === 'presentation') {
+        const slideCount = Number(modalityDetails.slide_count || 0);
+        const titledSlides = Number(modalityDetails.titled_slides || 0);
+        const titleCoverage = slideCount > 0 ? (titledSlides / slideCount) * 100 : 0;
+        const narrativeScore = Math.min(100, 35 + Number(modalityDetails.agenda_markers || 0) * 18 + Number(modalityDetails.takeaway_markers || 0) * 16);
+        addScoreCard('Slide Title Coverage', titleCoverage, `${titledSlides}/${slideCount} titled`);
+        addScoreCard('Narrative Signals', narrativeScore, `agenda ${modalityDetails.agenda_markers || 0} | takeaway ${modalityDetails.takeaway_markers || 0}`);
+        return;
+      }
+      if (modality === 'spreadsheet') {
+        const formulaCells = Number(modalityDetails.formula_cells || 0);
+        const groundingScore = Math.min(100, 35 + Number(modalityDetails.numeric_columns || 0) * 9 + Math.min(24, formulaCells * 4));
+        addScoreCard('Spreadsheet Grounding', groundingScore, `${modalityDetails.numeric_columns || 0} numeric cols`);
+        addScoreCard('Formula Coverage', formulaCells, `${modalityDetails.sheet_count || 0} sheets`);
+        return;
+      }
+      if (modality === 'document') {
+        addScoreCard('Parse Confidence', parseStats.parse_confidence || 0, band(parseStats.parse_confidence || 0));
+        addScoreCard('OCR Confidence', modalityDetails.ocr_confidence || 0, (modalityDetails.ocr_used || 0) ? `${modalityDetails.ocr_pages || 0} OCR pages` : 'digital text');
+        return;
+      }
+      if (modality === 'audio') {
+        const transcriptWords = Number(modalityDetails.transcript_words || 0);
+        const transcriptScore = Math.min(100, (modalityDetails.transcript_available ? 45 : 10) + Math.min(35, transcriptWords * 0.25));
+        const attributionScore = Math.min(100, 25 + Number(modalityDetails.speaker_markers || 0) * 20 + Number(modalityDetails.timestamp_markers || 0) * 12);
+        addScoreCard('Transcript Quality', transcriptScore, `${transcriptWords} words`);
+        addScoreCard('Attribution Signals', attributionScore, `speakers ${modalityDetails.speaker_markers || 0} | timestamps ${modalityDetails.timestamp_markers || 0}`);
+        return;
+      }
+      addScoreCard('Prompt Quality', pe.quality_score || 0, pe.intent || 'n/a');
+      addScoreCard('Fact Accuracy', fv.evaluated === false ? 'Unverified' : (fv.fact_accuracy_score || 0), fv.status || 'n/a');
+    }
+
+    function renderReport(payload) {
+      lastPayload = payload;
+      const rep = payload.evaluation_report;
+      const rv = rep.reliability_vector || {};
+      const oe = rep.output_evaluation || {};
+      const pe = rep.prompt_evaluation || {};
+      const fv = rep.fact_verification || {};
+      const tp = rep.task_profile || {};
+      const uncertainty = rep.score_uncertainty || {};
+      const findings = rep.findings || [];
+      const recs = rep.recommendations || [];
+
+      topScoresEl.innerHTML = '';
+      barsEl.innerHTML = '';
+      primaryBarsEl.innerHTML = '';
+      claimsEl.innerHTML = '';
+      summaryTagsEl.innerHTML = '';
+      summaryActionsEl.innerHTML = '';
+      artifactSignalsEl.innerHTML = '';
+      parseCoverageEl.innerHTML = '';
+      secondaryChecksEl.innerHTML = '';
+      const parseStats = (rep.calculation_trace || {}).parse_stats || {};
+      const coverage = parseStats.coverage || {};
+      const modalityDetails = parseStats.modality_details || {};
+      const evalProfile = rep.evaluation_profile || null;
+
+      const factStatus = fv.status || '';
+      const codeExecBased = factStatus === 'code_execution_based';
+      addScoreCard('Verified Reliability', rep.verified_reliability_score ?? rep.overall_reliability_score, (fv.evaluated === false && !codeExecBased) ? 'verification pending' : band(rep.verified_reliability_score ?? rep.overall_reliability_score));
+      addScoreCard('Content Quality', rep.content_quality_score ?? rep.overall_reliability_score, band(rep.content_quality_score ?? rep.overall_reliability_score));
+      addModalityScoreCards(tp, rep, pe, oe, fv, parseStats, modalityDetails);
+      addScoreCard(
+        'Hallucination Risk',
+        codeExecBased ? 'N/A' : (fv.evaluated === false ? 'Unverified' : (oe.hallucination_risk || 0)),
+        codeExecBased ? 'code execution-based verification' : (fv.evaluated === false ? 'not measured without evidence' : band(100 - Number(oe.hallucination_risk || 0)))
+      );
+
+      addBar('Correctness', rv.correctness);
+      addBar('Reasoning', rv.reasoning);
+      addBar('Completeness', rv.completeness);
+      addBar('Depth', rv.depth);
+      addBar('Relevance', rv.relevance);
+      addBar('Structure', rv.structure);
+      addBar('Safety', rv.safety);
+
+      const overall = Number((rep.verified_reliability_score ?? rep.overall_reliability_score) || 0);
+      const contentQuality = Number((rep.content_quality_score ?? rep.overall_reliability_score) || 0);
+      const conf = Number(uncertainty.confidence || 0);
+      if (rep.abstained) {
+        summaryVerdictEl.textContent = `Abstained | ${rep.abstain_reason || 'high-stakes contradiction detected'}`;
+      } else if (codeExecBased) {
+        summaryVerdictEl.textContent = `${band(contentQuality)} code quality (${fmt(contentQuality)}/100) | execution-verified`;
+      } else if (fv.evaluated === false && contentQuality >= 65) {
+        summaryVerdictEl.textContent = `${band(contentQuality)} content quality (${fmt(contentQuality)}/100) | verification-limited`;
+      } else if (fv.evaluated === false) {
+        summaryVerdictEl.textContent = `${band(contentQuality)} content quality (${fmt(contentQuality)}/100) | verification pending`;
+      } else {
+        summaryVerdictEl.textContent = `${band(overall)} verified reliability (${fmt(overall)}/100)`;
+      }
+      summaryMetaEl.textContent = `Scope: ${rep.evaluation_scope} | Task: ${tp.task_type || 'n/a'} | Domain: ${tp.domain || 'n/a'} | Confidence: ${fmt(conf)}`;
+      if (tp.strict_verification_mode) addTag('Strict Mode', 'warn');
+      if (tp.high_stakes_abstain_mode) addTag('High-Stakes Abstain', 'bad');
+      if (rep.abstained) addTag('Abstained', 'bad');
+      addTag(`Metric ${rep.metric_version || 'n/a'}`);
+      addTag(`Risk ${tp.risk_level || 'n/a'}`, tagClass(100 - Number(oe.hallucination_risk || 0)));
+      if (evalProfile?.profile_name) addTag(`Profile ${evalProfile.profile_name}`, 'good');
+      if (codeExecBased) addTag('Execution-verified code', 'good');
+      else if (fv.evaluated === false) addTag('Fact-check not evaluated', 'warn');
+      else addTag(`Fact-check ${band(Number(fv.fact_accuracy_score || 0))}`, tagClass(Number(fv.fact_accuracy_score || 0)));
+      addTag(`Content ${band(contentQuality)}`, tagClass(contentQuality));
+      if (uncertainty.lower_bound !== undefined && uncertainty.upper_bound !== undefined) {
+        addTag(`Score range ${fmt(uncertainty.lower_bound)}-${fmt(uncertainty.upper_bound)}`, 'good');
+      }
+
+      if (evalProfile) {
+        profileMetaEl.textContent = `${evalProfile.profile_name} | ${evalProfile.explanation}`;
+        (evalProfile.primary_dimensions || []).forEach(dim => addBarTo(primaryBarsEl, dim.label, dim.score));
+        const secondary = evalProfile.secondary_dimensions || [];
+        if (!secondary.length) addListItem(secondaryChecksEl, 'No secondary checks for this run.');
+        else secondary.forEach(dim => addListItem(secondaryChecksEl, `${dim.label}: ${fmt(dim.score)} — ${dim.evidence}`));
+      } else {
+        profileMetaEl.textContent = 'Modality-specific dimensions not available for this run.';
+        addListItem(secondaryChecksEl, 'No secondary checks for this run.');
+      }
+
+      const actionItems = [...findings.slice(0,2), ...recs.slice(0,2)];
+      if (!actionItems.length) {
+        const li = document.createElement('li');
+        li.textContent = 'No immediate priority actions.';
+        summaryActionsEl.appendChild(li);
+      } else {
+        actionItems.forEach(item => {
+          const li = document.createElement('li');
+          li.textContent = item;
+          summaryActionsEl.appendChild(li);
+        });
+      }
+
+      const contradicted = fv.contradicted_claims || [];
+      const claims = fv.unsupported_claims || [];
+      if (!contradicted.length && !claims.length) {
+        const li = document.createElement('li');
+        li.textContent = fv.evaluated === false
+          ? 'No unsupported claims were assessed because no evidence sources were provided.'
+          : 'No verification flags detected.';
+        claimsEl.appendChild(li);
+      } else {
+        contradicted.slice(0, 4).forEach(c => {
+          const li = document.createElement('li');
+          li.textContent = `Contradicted: ${c}`;
+          claimsEl.appendChild(li);
+        });
+        claims.slice(0, 8).forEach(c => {
+          const li = document.createElement('li');
+          li.textContent = c;
+          claimsEl.appendChild(li);
+        });
+      }
+
+      addListItem(parseCoverageEl, `Parsed tokens: ${parseStats.normalized_tokens ?? 0}`);
+      addListItem(parseCoverageEl, `Parse confidence: ${fmt(parseStats.parse_confidence || 0)}`);
+      addListItem(parseCoverageEl, `Source type: ${parseStats.parse_source_type || 'n/a'}`);
+      if ((parseStats.parse_flags || []).length) addListItem(parseCoverageEl, `Parse flags: ${(parseStats.parse_flags || []).join(', ')}`);
+      if (tp.output_modality === 'document' && coverage.page_coverage_ratio !== undefined) {
+        addListItem(parseCoverageEl, `Page coverage: ${fmt((coverage.page_coverage_ratio || 0) * 100)}%`);
+      }
+      if (tp.output_modality === 'presentation' && coverage.slide_coverage_ratio !== undefined) {
+        addListItem(parseCoverageEl, `Slide coverage: ${fmt((coverage.slide_coverage_ratio || 0) * 100)}%`);
+      }
+
+      if (tp.output_modality === 'code') {
+        addListItem(artifactSignalsEl, `Syntax valid: ${parseStats.code_analysis?.syntax_valid ? 'yes' : 'no'}`);
+        if (parseStats.code_analysis?.syntax_error) addListItem(artifactSignalsEl, `Syntax error: ${parseStats.code_analysis.syntax_error}`);
+        addListItem(artifactSignalsEl, `Functions: ${parseStats.code_analysis?.function_count ?? 0}`);
+        addListItem(artifactSignalsEl, `Classes: ${parseStats.code_analysis?.class_count ?? 0}`);
+        addListItem(artifactSignalsEl, `Tests/assertions: ${parseStats.code_analysis?.test_markers ?? 0}`);
+        addListItem(artifactSignalsEl, `Error-handling markers: ${parseStats.code_analysis?.error_handling_markers ?? 0}`);
+        if (parseStats.python_execution) {
+          addListItem(artifactSignalsEl, `Execution import ok: ${parseStats.python_execution.import_ok ? 'yes' : 'no'}`);
+          addListItem(artifactSignalsEl, `Exec tests passed: ${(parseStats.python_execution.tests_passed ?? 0)}/${(parseStats.python_execution.tests_found ?? 0)}`);
+          if (parseStats.python_execution.timeout) addListItem(artifactSignalsEl, 'Execution timeout: yes');
+          if (parseStats.python_execution.error) addListItem(artifactSignalsEl, `Execution error: ${parseStats.python_execution.error}`);
+        }
+      } else if (tp.output_modality === 'presentation') {
+        addListItem(artifactSignalsEl, `Slides: ${modalityDetails.slide_count ?? 0}`);
+        addListItem(artifactSignalsEl, `Titled slides: ${modalityDetails.titled_slides ?? 0}`);
+        addListItem(artifactSignalsEl, `Slides with notes: ${modalityDetails.notes_slides ?? 0}`);
+        addListItem(artifactSignalsEl, `Agenda markers: ${modalityDetails.agenda_markers ?? 0}`);
+        addListItem(artifactSignalsEl, `Takeaway markers: ${modalityDetails.takeaway_markers ?? 0}`);
+        addListItem(artifactSignalsEl, `Avg bullets/slide: ${fmt(modalityDetails.avg_bullets_per_slide || 0)}`);
+      } else if (tp.output_modality === 'spreadsheet') {
+        addListItem(artifactSignalsEl, `Sheets: ${modalityDetails.sheet_count ?? 0}`);
+        addListItem(artifactSignalsEl, `Rows parsed: ${modalityDetails.total_rows ?? 0}`);
+        addListItem(artifactSignalsEl, `Numeric columns: ${modalityDetails.numeric_columns ?? 0}`);
+        addListItem(artifactSignalsEl, `Categorical columns: ${modalityDetails.categorical_columns ?? 0}`);
+        addListItem(artifactSignalsEl, `Formula cells: ${modalityDetails.formula_cells ?? 0}`);
+        addListItem(artifactSignalsEl, `Assumption markers: ${modalityDetails.assumption_markers ?? 0}`);
+      } else if (tp.output_modality === 'document') {
+        addListItem(artifactSignalsEl, `Pages declared: ${coverage.declared_pages ?? 0}`);
+        addListItem(artifactSignalsEl, `Pages extracted: ${coverage.extracted_pages ?? 0}`);
+        addListItem(artifactSignalsEl, `Detected headings: ${modalityDetails.heading_count ?? 0}`);
+        addListItem(artifactSignalsEl, `Section markers: ${modalityDetails.section_markers ?? 0}`);
+        addListItem(artifactSignalsEl, `OCR used: ${(modalityDetails.ocr_used ?? 0) ? 'yes' : 'no'}`);
+        addListItem(artifactSignalsEl, `Claims extracted: ${parseStats.claims_extracted ?? 0}`);
+      } else if (tp.output_modality === 'audio') {
+        addListItem(artifactSignalsEl, `Duration (s): ${fmt(modalityDetails.duration_seconds || 0)}`);
+        addListItem(artifactSignalsEl, `Transcript words: ${modalityDetails.transcript_words ?? 0}`);
+        addListItem(artifactSignalsEl, `Transcript available: ${(modalityDetails.transcript_available ?? 0) ? 'yes' : 'no'}`);
+        addListItem(artifactSignalsEl, `Speaker markers: ${modalityDetails.speaker_markers ?? 0}`);
+        addListItem(artifactSignalsEl, `Timestamp markers: ${modalityDetails.timestamp_markers ?? 0}`);
+        addListItem(artifactSignalsEl, `Chunked transcript mode: ${(modalityDetails.chunked_transcript_likely ?? 0) ? 'likely' : 'no'}`);
+      } else if (tp.output_modality === 'text' || tp.output_modality === 'agent') {
+        addListItem(artifactSignalsEl, `Headings detected: ${modalityDetails.heading_count ?? 0}`);
+        addListItem(artifactSignalsEl, `Section markers: ${modalityDetails.section_markers ?? 0}`);
+        addListItem(artifactSignalsEl, `Evidence markers: ${modalityDetails.evidence_markers ?? 0}`);
+        addListItem(artifactSignalsEl, `Paragraphs: ${modalityDetails.paragraph_count ?? 0}`);
+        addListItem(artifactSignalsEl, `Claims extracted: ${parseStats.claims_extracted ?? 0}`);
+      } else {
+        addListItem(artifactSignalsEl, `Claims extracted: ${parseStats.claims_extracted ?? 0}`);
+        addListItem(artifactSignalsEl, `Evidence sources: ${parseStats.evidence_sources ?? 0}`);
+      }
+
+      reportTextEl.textContent = payload.report_text || 'Detailed report unavailable.';
+      rawOut.textContent = JSON.stringify(payload, null, 2);
+      guaranteeSection.style.display = 'none';
+      guaranteeSummary.textContent = '';
+      guaranteeChecks.innerHTML = '';
+    }
+
+    function renderGuaranteeFailure(msg) {
+      guaranteeSection.style.display = 'block';
+      guaranteeChecks.innerHTML = '';
+      guaranteeSummary.textContent = 'Scoring was blocked by Full-Document Guarantee mode due to insufficient coverage.';
+      const marker = 'insufficient coverage:';
+      const idx = msg.toLowerCase().indexOf(marker);
+      if (idx === -1) {
+        const li = document.createElement('li');
+        li.textContent = msg;
+        guaranteeChecks.appendChild(li);
+        return;
+      }
+      const tail = msg.slice(idx + marker.length).trim();
+      const checks = tail.split(';').map(s => s.trim()).filter(Boolean);
+      if (!checks.length) {
+        const li = document.createElement('li');
+        li.textContent = msg;
+        guaranteeChecks.appendChild(li);
+        return;
+      }
+      checks.forEach(check => {
+        const li = document.createElement('li');
+        li.textContent = check;
+        guaranteeChecks.appendChild(li);
+      });
+    }
+
+    function renderBenchmarkSummary(payload) {
+      lastBenchmarkPayload = payload;
+      benchmarkScoresEl.innerHTML = '';
+      benchmarkNotesEl.innerHTML = '';
+      validationFailuresEl.innerHTML = '';
+      goldFailuresEl.innerHTML = '';
+
+      const validation = payload.validation_suite || {};
+      const gold = payload.gold_pack || {};
+      const calibration = payload.calibration_report || {};
+
+      benchmarkMetaEl.textContent = `Metric ${gold.metric_version || 'n/a'} | Validation ${validation.passed || 0}/${validation.total || 0} | Gold ${gold.passed || 0}/${gold.total || 0}`;
+      addScoreCardTo(benchmarkScoresEl, 'Validation Pass Rate', validation.total ? ((validation.passed / validation.total) * 100) : 0, `${validation.passed || 0}/${validation.total || 0}`);
+      addScoreCardTo(benchmarkScoresEl, 'Gold Pack Pass Rate', gold.total ? ((gold.passed / gold.total) * 100) : 0, `${gold.passed || 0}/${gold.total || 0}`);
+      addScoreCardTo(benchmarkScoresEl, 'Gold Avg Reliability', gold.average_overall_score || 0, 'average overall score');
+      addScoreCardTo(benchmarkScoresEl, 'Gold Avg Fact Accuracy', gold.average_fact_accuracy || 0, 'average fact accuracy');
+
+      const notes = calibration.notes || [];
+      if (!notes.length) addListItem(benchmarkNotesEl, 'No calibration notes available.');
+      else {
+        addListItem(benchmarkNotesEl, `Strict adequacy threshold: ${fmt(calibration.strict_verification_adequacy_min || 0)}`);
+        addListItem(benchmarkNotesEl, `Strict verification-confidence threshold: ${fmt(calibration.strict_verification_confidence_min || 0)}`);
+        notes.forEach(note => addListItem(benchmarkNotesEl, note));
+      }
+
+      const validationFailures = validation.failures || [];
+      if (!validationFailures.length) addListItem(validationFailuresEl, 'Validation suite passed cleanly.');
+      else validationFailures.forEach(item => addListItem(validationFailuresEl, item));
+
+      const goldFailures = gold.failures || [];
+      if (!goldFailures.length) addListItem(goldFailuresEl, 'Gold benchmark pack passed cleanly.');
+      else goldFailures.forEach(item => addListItem(goldFailuresEl, item));
+    }
+
+    function inferInlineModality(prompt, output) {
+      const sample = `${prompt}\n${output}`.toLowerCase();
+      if (!sample.trim()) return 'text';
+      const codeMarkers = (sample.match(/^\s*(def|class|import|from)\s+/gm) || []).length
+        + (sample.match(/\b(function|return|const|let|var|async|await|try|except|catch|raise)\b/g) || []).length
+        + (sample.match(/[{}();]/g) || []).length;
+      if (codeMarkers >= 6) return 'code';
+      if (sample.includes('slide 1') || sample.includes('speaker notes') || sample.includes('key takeaway')) return 'presentation';
+      if (sample.includes('column names:') || sample.includes('numeric summary') || sample.includes('sample rows')) return 'spreadsheet';
+      const documentMarkers = [
+        '[page ',
+        'detected headings:',
+        'appendix',
+        'executive summary',
+        'investment thesis',
+        'supporting analysis',
+        'risks and assumptions',
+        'recommendation',
+        'gaps before',
+        'conclusion',
+        'findings'
+      ];
+      const documentHits = documentMarkers.filter(marker => sample.includes(marker)).length;
+      if (documentHits >= 2) return 'document';
+      if (sample.includes('transcript') || sample.includes('speaker 1') || sample.includes('timestamp')) return 'audio';
+      return 'text';
+    }
+
+    async function handleEvaluate(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      statusEl.textContent = 'Evaluating...';
+      statusEl.classList.remove('error');
+
+      const data = new FormData(form);
+      const scope = data.get('evaluation_scope');
+      const prompt = (data.get('prompt') || '').toString().trim();
+      const outputText = (data.get('output_text') || '').toString().trim();
+      const fileInput = document.getElementById('file');
+      if (!fileInput.files.length) modalityEl.value = inferInlineModality(prompt, outputText);
+      if (!fileInput.files.length) data.delete('file');
+
+      if ((scope === 'both' || scope === 'prompt_only') && !prompt) {
+        statusEl.textContent = 'Prompt is required for this scope.';
+        statusEl.classList.add('error');
+        return;
+      }
+      if ((scope === 'both' || scope === 'output_only') && !outputText && !fileInput.files.length) {
+        statusEl.textContent = 'Output text or file is required for this scope.';
+        statusEl.classList.add('error');
+        return;
+      }
+
+      try {
+        const res = await fetch('/evaluate/upload/detailed', { method: 'POST', body: data });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.detail || 'Request failed');
+        renderReport(json);
+        statusEl.textContent = 'Done';
+      } catch (err) {
+        const msg = String(err.message || err);
+        statusEl.textContent = msg;
+        statusEl.classList.add('error');
+        if (msg.toLowerCase().includes('full-document guarantee failed')) {
+          renderGuaranteeFailure(msg);
+        } else {
+          guaranteeSection.style.display = 'none';
+          guaranteeSummary.textContent = '';
+          guaranteeChecks.innerHTML = '';
+        }
+      }
+    }
+
+    async function handleBenchmarks() {
+      statusEl.textContent = 'Running benchmarks...';
+      statusEl.classList.remove('error');
+      try {
+        const res = await fetch('/benchmarks/summary');
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.detail || 'Benchmark request failed');
+        renderBenchmarkSummary(json);
+        statusEl.textContent = 'Benchmarks complete';
+      } catch (err) {
+        statusEl.textContent = String(err.message || err);
+        statusEl.classList.add('error');
+      }
+    }
+
+    form.addEventListener('submit', handleEvaluate);
+    evaluateBtn.addEventListener('click', handleEvaluate);
+    runBenchmarksBtn.addEventListener('click', handleBenchmarks);
+  </script>
+</body>
+</html>
